@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pannello Prenotazioni</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-box">
+      <div class="login-logo">🍕</div>
+      <h1>Pannello Ristorante</h1>
+      <p>Accedi per gestire le prenotazioni</p>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="admin@ristorante.it" autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button class="btn-login" onclick="doLogin()">Accedi →</button>
+      <p class="login-err" id="login-err"></p>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" style="display:none">
+
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <span class="top-logo">🍕</span>
+        <span class="top-title" id="top-ristorante">Pannello Prenotazioni</span>
+      </div>
+      <div class="top-bar-right">
+        <span class="top-user" id="top-user"></span>
+        <button class="btn-logout" onclick="doLogout()">Esci</button>
+      </div>
+    </header>
+
+    <div class="dashboard-layout">
+
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <nav>
+          <button class="nav-item active" onclick="setView('oggi',this)">
+            <span class="nav-icon">📅</span> Oggi
+            <span class="nav-badge" id="badge-oggi">0</span>
+          </button>
+          <button class="nav-item" onclick="setView('domani',this)">
+            <span class="nav-icon">📆</span> Domani
+          </button>
+          <button class="nav-item" onclick="setView('tutte',this)">
+            <span class="nav-icon">📋</span> Tutte
+          </button>
+          <button class="nav-item" onclick="setView('attesa',this)">
+            <span class="nav-icon">⏳</span> In attesa
+            <span class="nav-badge" id="badge-attesa">0</span>
+          </button>
+          <button class="nav-item" onclick="setView('confermate',this)">
+            <span class="nav-icon">✓</span> Confermate
+          </button>
+          <button class="nav-item" onclick="setView('rifiutate',this)">
+            <span class="nav-icon">✗</span> Rifiutate
+          </button>
+        </nav>
+        <div class="sidebar-stats" id="sidebar-stats">
+          <div class="ss-row"><span>Oggi coperti</span><strong id="st-coperti">—</strong></div>
+          <div class="ss-row"><span>Settimana</span><strong id="st-settimana">—</strong></div>
+        </div>
+      </aside>
+
+      <!-- MAIN -->
+      <main class="main-content">
+        <div class="main-header">
+          <h2 id="view-title">Prenotazioni di oggi</h2>
+          <div class="search-bar">
+            <input type="search" id="search-input" placeholder="Cerca per nome o telefono…" oninput="renderBookings()">
+          </div>
+        </div>
+
+        <div class="bookings-grid" id="bookings-grid">
+          <div class="loading">Caricamento…</div>
+        </div>
+      </main>
+
+    </div>
+  </div>
+
+  <!-- MODAL DETTAGLIO -->
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModal()" style="display:none">
+    <div class="modal" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
