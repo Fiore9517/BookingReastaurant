@@ -1,146 +1,146 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Prenota il tuo tavolo</title>
-  <link rel="stylesheet" href="./css/style.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300..700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-  <!-- ═══════ HERO ═══════ -->
-  <header class="hero">
-    <div class="hero-inner">
-      <p class="hero-label">BENVENUTO</p>
-      <h1>Prenota il tuo <em>tavolo</em></h1>
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <p class="hero-tagline">Benvenuto</p>
+      <h1 class="hero-title">Prenota il tuo<br><em>tavolo</em></h1>
       <p class="hero-sub">Compila il modulo — ti confermiamo noi.</p>
     </div>
-  </header>
+  </div>
 
-  <!-- ═══════ FORM ═══════ -->
-  <main class="form-wrap">
+  <main class="form-wrapper">
     <form id="booking-form" novalidate>
 
-      <!-- Chi sei -->
       <section class="form-section">
-        <h2>Chi sei?</h2>
-        <div class="field">
-          <label for="nome">Nome e cognome <span class="req">*</span></label>
-          <input type="text" id="nome" name="nome" placeholder="Mario Rossi" required />
-          <span class="err-msg" id="err-nome"></span>
-        </div>
+        <h2 class="section-title">Chi sei?</h2>
         <div class="field-row">
           <div class="field">
+            <label for="nome">Nome e cognome <span class="req">*</span></label>
+            <input type="text" id="nome" name="nome" placeholder="Mario Rossi" required autocomplete="name">
+            <span class="err-msg" id="err-nome"></span>
+          </div>
+        </div>
+        <div class="field-row two-col">
+          <div class="field">
             <label for="email">Email <span class="req">*</span></label>
-            <input type="email" id="email" name="email" placeholder="mario@email.com" required />
+            <input type="email" id="email" name="email" placeholder="mario@email.com" required autocomplete="email">
             <span class="err-msg" id="err-email"></span>
           </div>
           <div class="field">
             <label for="telefono">Telefono <span class="req">*</span></label>
-            <input type="tel" id="telefono" name="telefono" placeholder="+39 333 1234567" required />
+            <input type="tel" id="telefono" name="telefono" placeholder="+39 333 1234567" required autocomplete="tel">
             <span class="err-msg" id="err-telefono"></span>
           </div>
         </div>
       </section>
 
-      <!-- Quando e quanti -->
       <section class="form-section">
-        <h2>Quando e quanti?</h2>
-        <div class="field-row">
+        <h2 class="section-title">Quando e quanti?</h2>
+        <div class="field-row two-col">
           <div class="field">
             <label for="data">Data <span class="req">*</span></label>
-            <input type="date" id="data" name="data" required />
+            <input type="date" id="data" name="data" required>
             <span class="err-msg" id="err-data"></span>
           </div>
           <div class="field">
             <label for="ora">Orario <span class="req">*</span></label>
             <select id="ora" name="ora" required>
-              <option value="">Prima scegli una data…</option>
+              <option value="">Scegli un orario…</option>
+              <optgroup label="☀️ Pranzo">
+                <option>12:00</option><option>12:30</option>
+                <option>13:00</option><option>13:30</option><option>14:00</option>
+              </optgroup>
+              <optgroup label="🌙 Cena">
+                <option>19:00</option><option>19:30</option>
+                <option>20:00</option><option>20:30</option>
+                <option>21:00</option><option>21:30</option>
+              </optgroup>
             </select>
             <span class="err-msg" id="err-ora"></span>
           </div>
         </div>
-        <div class="field-row">
+        <div class="field-row two-col">
           <div class="field">
-            <label>Adulti</label>
-            <div class="counter">
-              <button type="button" onclick="changeCount('persone', -1)">−</button>
-              <input type="number" id="persone" name="persone" value="2" min="1" max="20" readonly />
-              <button type="button" onclick="changeCount('persone', +1)">+</button>
+            <label for="persone">Adulti <span class="req">*</span></label>
+            <div class="counter-field">
+              <button type="button" class="cnt-btn" onclick="changeCount('persone',-1)">−</button>
+              <input type="number" id="persone" name="persone" value="2" min="1" max="20" readonly>
+              <button type="button" class="cnt-btn" onclick="changeCount('persone',1)">+</button>
             </div>
           </div>
           <div class="field">
-            <label>Bambini</label>
-            <div class="counter">
-              <button type="button" onclick="changeCount('bambini', -1)">−</button>
-              <input type="number" id="bambini" name="bambini" value="0" min="0" max="10" readonly />
-              <button type="button" onclick="changeCount('bambini', +1)">+</button>
+            <label for="bambini">Bambini</label>
+            <div class="counter-field">
+              <button type="button" class="cnt-btn" onclick="changeCount('bambini',-1)">−</button>
+              <input type="number" id="bambini" name="bambini" value="0" min="0" max="10" readonly>
+              <button type="button" class="cnt-btn" onclick="changeCount('bambini',1)">+</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Allergie e intolleranze -->
       <section class="form-section">
-        <h2>Allergie e intolleranze</h2>
+        <h2 class="section-title">Allergie e intolleranze</h2>
         <p class="section-hint">Seleziona tutto ciò che è rilevante — lo chef ne terrà conto.</p>
-        <div class="chips">
-          <label class="chip"><input type="checkbox" name="intolleranze" value="Glutine" /><span>🌾 Glutine</span></label>
-          <label class="chip"><input type="checkbox" name="intolleranze" value="Lattosio" /><span>🥛 Lattosio</span></label>
-          <label class="chip"><input type="checkbox" name="intolleranze" value="Frutta secca" /><span>🥜 Frutta secca</span></label>
-          <label class="chip"><input type="checkbox" name="intolleranze" value="Crostacei" /><span>🦐 Crostacei</span></label>
-          <label class="chip"><input type="checkbox" name="intolleranze" value="Uova" /><span>🥚 Uova</span></label>
-          <label class="chip"><input type="checkbox" name="intolleranze" value="Soia" /><span>🫘 Soia</span></label>
-          <label class="chip"><input type="checkbox" name="intolleranze" value="Pesce" /><span>🐟 Pesce</span></label>
-          <label class="chip"><input type="checkbox" name="intolleranze" value="Sedano" /><span>🥬 Sedano</span></label>
-          <label class="chip"><input type="checkbox" name="intolleranze" value="Senape" /><span>🌿 Senape</span></label>
-          <label class="chip"><input type="checkbox" name="intolleranze" value="Vegetariano" /><span>🥗 Vegetariano</span></label>
-          <label class="chip"><input type="checkbox" name="intolleranze" value="Vegano" /><span>🌱 Vegano</span></label>
+        <div class="chips-grid">
+          <label class="chip"><input type="checkbox" name="intolleranze" value="Glutine"><span>🌾 Glutine</span></label>
+          <label class="chip"><input type="checkbox" name="intolleranze" value="Lattosio"><span>🥛 Lattosio</span></label>
+          <label class="chip"><input type="checkbox" name="intolleranze" value="Frutta secca"><span>🥜 Frutta secca</span></label>
+          <label class="chip"><input type="checkbox" name="intolleranze" value="Crostacei"><span>🦐 Crostacei</span></label>
+          <label class="chip"><input type="checkbox" name="intolleranze" value="Uova"><span>🥚 Uova</span></label>
+          <label class="chip"><input type="checkbox" name="intolleranze" value="Soia"><span>🫘 Soia</span></label>
+          <label class="chip"><input type="checkbox" name="intolleranze" value="Pesce"><span>🐟 Pesce</span></label>
+          <label class="chip"><input type="checkbox" name="intolleranze" value="Sedano"><span>🥬 Sedano</span></label>
+          <label class="chip"><input type="checkbox" name="intolleranze" value="Senape"><span>🌿 Senape</span></label>
+          <label class="chip"><input type="checkbox" name="intolleranze" value="Vegetariano"><span>🥗 Vegetariano</span></label>
+          <label class="chip"><input type="checkbox" name="intolleranze" value="Vegano"><span>🌱 Vegano</span></label>
         </div>
       </section>
 
-      <!-- Note -->
       <section class="form-section">
-        <h2>Note particolari</h2>
+        <h2 class="section-title">Note particolari</h2>
         <div class="field">
-          <textarea id="note" name="note" rows="4" placeholder="Es. tavolo in terrazza, compleanno, seggiolone…"></textarea>
+          <textarea id="note" name="note" rows="3" placeholder="Es. tavolo esterno, sedia per bambini, festeggiamo un compleanno…"></textarea>
         </div>
       </section>
 
-      <!-- Submit -->
       <div class="form-footer">
-        <p class="privacy-note">Riceverai conferma via email e SMS.</p>
-        <button type="submit" id="btn-submit" class="btn-primary">
+        <button type="submit" class="btn-submit" id="btn-submit">
           <span class="btn-text">Invia la richiesta</span>
           <span class="btn-arrow">→</span>
           <span class="btn-loader" style="display:none">⏳</span>
         </button>
+        <p class="form-note">Riceverai conferma via email e SMS.</p>
       </div>
 
     </form>
 
-    <!-- ═══════ SUCCESS ═══════ -->
-    <div id="success-screen" style="display:none" class="success-screen">
+    <div class="success-screen" id="success-screen" style="display:none">
       <div class="success-icon">✓</div>
-      <h2>Abbiamo ricevuto la tua prenotazione.</h2>
-      <p>Ti contatteremo al più presto per confermarla.</p>
-      <pre id="success-recap" class="success-recap"></pre>
-      <button class="btn-secondary" onclick="resetForm()">Nuova prenotazione</button>
+      <h2>Richiesta inviata!</h2>
+      <p>Abbiamo ricevuto la tua prenotazione. Ti contatteremo al più presto per confermarla.</p>
+      <div class="success-recap" id="success-recap"></div>
+      <button class="btn-new" onclick="resetForm()">Nuova prenotazione</button>
     </div>
-
   </main>
 
   <footer class="site-footer">
-    <span id="year"></span> · La Tua Pizzeria
+    <p>© <span id="year"></span> — Sistema di prenotazione online</p>
   </footer>
 
-  <!-- Scripts — ordine importante -->
+  <script src="js/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./js/config.js"></script>
-  <script src="./js/booking.js"></script>
-
+  <script src="js/booking.js"></script>
 </body>
 </html>
