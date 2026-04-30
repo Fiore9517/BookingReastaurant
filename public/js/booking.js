@@ -15,15 +15,77 @@ function changeCount(field, delta) {
   input.value = newVal;
 }
 
+// ── Orari dinamici da Supabase ──
+document.getElementById('data').addEventListener('change', async function() {
+  await loadOrari(this.value);
+});
+
+async function loadOrari(data) {
+  const select = document.getElementById('ora');
+  select.innerHTML = '<option value="">Caricamento orari…</option>';
+
+  const { data: orari, error } = await sb
+    .from('orari')
+    .select('*')
+    .eq('attivo', true)
+    .order('ora', { ascending: true });
+
+  if (error || !orari || !orari.length) {
+    select.innerHTML = '<option value="">Nessun orario disponibile</option>';
+    return;
+  }
+
+  const { data: prenotazioni } = await sb
+    .from('prenotazioni')
+    .select('ora, persone, bambini')
+    .eq('data', data)
+    .neq('status', 'rifiutata');
+
+  const copertiPerOra = {};
+  (prenotazioni || []).forEach(p => {
+    copertiPerOra[p.ora] = (copertiPerOra[p.ora] || 0) + (p.persone || 0) + (p.bambini || 0);
+  });
+
+  let pranzoOptions = '';
+  let cenaOptions = '';
+  let tuttiPieni = true;
+
+  orari.forEach(slot => {
+    const occupati = copertiPerOra[slot.ora] || 0;
+    const limite = slot.capienza_max + slot.tolleranza;
+    const pieno = occupati >= limite;
+
+    const option = pieno
+      ? `<option value="${slot.ora}" disabled>🚫 ${slot.ora} (al completo)</option>`
+      : `<option value="${slot.ora}">${slot.ora}</option>`;
+
+    if (!pieno) tuttiPieni = false;
+
+    if (slot.fascia === 'Pranzo') pranzoOptions += option;
+    else cenaOptions += option;
+  });
+
+  if (tuttiPieni) {
+    select.innerHTML = '<option value="">Il ristorante è al completo per questa data</option>';
+    return;
+  }
+
+  select.innerHTML = `
+    <option value="">Scegli un orario…</option>
+    ${pranzoOptions ? `<optgroup label="☀️ Pranzo">${pranzoOptions}</optgroup>` : ''}
+    ${cenaOptions ? `<optgroup label="🌙 Cena">${cenaOptions}</optgroup>` : ''}
+  `;
+}
+
 // ── Validation ──
 function validate() {
   let ok = true;
   const rules = [
-    { id: 'nome',     msg: 'Inserisci il tuo nome.',              test: v => v.trim().length >= 2 },
-    { id: 'email',    msg: 'Inserisci un\'email valida.',          test: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) },
-    { id: 'telefono', msg: 'Inserisci un numero di telefono.',     test: v => v.replace(/\s/g,'').length >= 8 },
-    { id: 'data',     msg: 'Seleziona una data.',                  test: v => !!v },
-    { id: 'ora',      msg: 'Scegli un orario.',                    test: v => !!v },
+    { id: 'nome',     msg: 'Inserisci il tuo nome.',           test: v => v.trim().length >= 2 },
+    { id: 'email',    msg: 'Inserisci un\'email valida.',       test: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) },
+    { id: 'telefono', msg: 'Inserisci un numero di telefono.', test: v => v.replace(/\s/g,'').length >= 8 },
+    { id: 'data',     msg: 'Seleziona una data.',              test: v => !!v },
+    { id: 'ora',      msg: 'Scegli un orario.',                test: v => !!v },
   ];
   rules.forEach(r => {
     const el = document.getElementById(r.id);
@@ -57,42 +119,44 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
   const intolleranze = [...document.querySelectorAll('input[name="intolleranze"]:checked')].map(c => c.value);
 
   const booking = {
-    nome:         document.getElementById('nome').value.trim(),
-    email:        document.getElementById('email').value.trim().toLowerCase(),
-    telefono:     document.getElementById('telefono').value.trim(),
-    data:         document.getElementById('data').value,
-    ora:          document.getElementById('ora').value,
-    persone:      parseInt(document.getElementById('persone').value),
-    bambini:      parseInt(document.getElementById('bambini').value),
+    nome:        document.getElementById('nome').value.trim(),
+    email:       document.getElementById('email').value.trim().toLowerCase(),
+    telefono:    document.getElementById('telefono').value.trim(),
+    data:        document.getElementById('data').value,
+    ora:         document.getElementById('ora').value,
+    persone:     parseInt(document.getElementById('persone').value),
+    bambini:     parseInt(document.getElementById('bambini').value),
     intolleranze: intolleranze,
-    note:         document.getElementById('note').value.trim(),
-    status:       'in_attesa',
-    created_at:   new Date().toISOString(),
+    note:        document.getElementById('note').value.trim(),
+    status:      'in_attesa',
+    created_at:  new Date().toISOString(),
   };
 
   try {
-    // Salva su Supabase
     const { error } = await sb.from('prenotazioni').insert([booking]);
     if (error) throw error;
 
-    // Chiama la Edge Function per email + SMS
-    await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/notifica-prenotazione`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
-      },
-      body: JSON.stringify({ booking, ristorante: CONFIG.NOME_RISTORANTE }),
-    });
+    // Notifica email — opzionale, non blocca il flusso
+    try {
+      await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/notifica-prenotazione`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({ booking, ristorante: CONFIG.NOME_RISTORANTE }),
+      });
+    } catch (notifErr) {
+      console.log('Notifica non disponibile:', notifErr);
+    }
 
-    // Mostra schermata successo
     document.getElementById('booking-form').style.display = 'none';
     const recap = document.getElementById('success-recap');
     recap.innerHTML = `
-      <strong>📅 Data:</strong> ${formatDate(booking.data)} alle ${booking.ora}<br>
-      <strong>👥 Coperti:</strong> ${booking.persone} adult${booking.persone === 1 ? 'o' : 'i'}${booking.bambini ? ` + ${booking.bambini} bambin${booking.bambini === 1 ? 'o' : 'i'}` : ''}<br>
-      ${booking.intolleranze.length ? `<strong>⚠️ Intolleranze:</strong> ${booking.intolleranze.join(', ')}<br>` : ''}
-      <strong>📧 Conferma a:</strong> ${booking.email}
+      📅 Data: ${formatDate(booking.data)} alle ${booking.ora}
+      👥 Coperti: ${booking.persone} adult${booking.persone === 1 ? 'o' : 'i'}${booking.bambini ? ` + ${booking.bambini} bambin${booking.bambini === 1 ? 'o' : 'i'}` : ''}
+      ${booking.intolleranze.length ? `⚠️ Intolleranze: ${booking.intolleranze.join(', ')}` : ''}
+      📧 Conferma a: ${booking.email}
     `;
     document.getElementById('success-screen').style.display = 'block';
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -115,5 +179,7 @@ function resetForm() {
   document.querySelectorAll('.err-msg').forEach(el => el.textContent = '');
   document.getElementById('booking-form').style.display = 'block';
   document.getElementById('success-screen').style.display = 'none';
+  // Reset select orari
+  document.getElementById('ora').innerHTML = '<option value="">Prima scegli una data…</option>';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
