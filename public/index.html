@@ -56,17 +56,8 @@
           <div class="field">
             <label for="ora">Orario <span class="req">*</span></label>
             <select id="ora" name="ora" required>
-              <option value="">Scegli un orario…</option>
-              <optgroup label="☀️ Pranzo">
-                <option>12:00</option><option>12:30</option>
-                <option>13:00</option><option>13:30</option><option>14:00</option>
-              </optgroup>
-              <optgroup label="🌙 Cena">
-                <option>19:00</option><option>19:30</option>
-                <option>20:00</option><option>20:30</option>
-                <option>21:00</option><option>21:30</option>
-              </optgroup>
-            </select>
+  <option value="">Prima scegli una data…</option>
+</select>
             <span class="err-msg" id="err-ora"></span>
           </div>
         </div>
@@ -138,9 +129,8 @@
   <footer class="site-footer">
     <p>© <span id="year"></span> — Sistema di prenotazione online</p>
   </footer>
-
-  <script src="js/config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/booking.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/config.js"></script>
+<script src="./js/booking.js"></script>
 </body>
 </html>
