@@ -135,14 +135,17 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
 
     // Notifica email — non blocca il flusso se fallisce
     try {
-      await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/notifica-prenotazione`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({ booking, ristorante: CONFIG.NOME_RISTORANTE }),
-      });
+      // Chiama la Edge Function per email
+const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/notifica-prenotazione`, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+  },
+  body: JSON.stringify({ booking, ristorante: CONFIG.NOME_RISTORANTE }),
+});
+const resData = await res.json();
+console.log('Edge Function risposta:', res.status, resData);
     } catch (notifErr) {
       console.log('Notifica non disponibile:', notifErr);
     }
