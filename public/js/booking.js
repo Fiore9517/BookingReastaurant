@@ -22,7 +22,7 @@ document.getElementById('data').addEventListener('change', async function() {
 
 async function loadOrari(data) {
   const select = document.getElementById('ora');
-  select.innerHTML = '<option value="">Caricamento orari…</option>';
+  select.innerHTML = 'Caricamento orari…';
 
   const { data: orari, error } = await sb
     .from('orari')
@@ -31,7 +31,7 @@ async function loadOrari(data) {
     .order('ora', { ascending: true });
 
   if (error || !orari || !orari.length) {
-    select.innerHTML = '<option value="">Nessun orario disponibile</option>';
+    select.innerHTML = 'Nessun orario disponibile';
     return;
   }
 
@@ -56,21 +56,21 @@ async function loadOrari(data) {
     const pieno = occupati >= limite;
     if (!pieno) tuttiPieni = false;
     const option = pieno
-      ? `<option value="${slot.ora}" disabled>🚫 ${slot.ora} (al completo)</option>`
+      ? `<option disabled>🚫 ${slot.ora} (al completo)</option>`
       : `<option value="${slot.ora}">${slot.ora}</option>`;
     if (slot.fascia === 'Pranzo') pranzoOptions += option;
     else cenaOptions += option;
   });
 
   if (tuttiPieni) {
-    select.innerHTML = '<option value="">Il ristorante è al completo per questa data</option>';
+    select.innerHTML = '<option>Il ristorante è al completo per questa data</option>';
     return;
   }
 
   select.innerHTML = `
     <option value="">Scegli un orario…</option>
-    ${pranzoOptions ? `<optgroup label="☀️ Pranzo">${pranzoOptions}</optgroup>` : ''}
-    ${cenaOptions ? `<optgroup label="🌙 Cena">${cenaOptions}</optgroup>` : ''}
+    ${pranzoOptions ? `<optgroup label="Pranzo">${pranzoOptions}</optgroup>` : ''}
+    ${cenaOptions ? `<optgroup label="Cena">${cenaOptions}</optgroup>` : ''}
   `;
 }
 
@@ -78,11 +78,11 @@ async function loadOrari(data) {
 function validate() {
   let ok = true;
   const rules = [
-    { id: 'nome',     msg: 'Inserisci il tuo nome.',           test: v => v.trim().length >= 2 },
-    { id: 'email',    msg: "Inserisci un'email valida.",        test: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) },
+    { id: 'nome', msg: 'Inserisci il tuo nome.', test: v => v.trim().length >= 2 },
+    { id: 'email', msg: "Inserisci un'email valida.", test: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) },
     { id: 'telefono', msg: 'Inserisci un numero di telefono.', test: v => v.replace(/\s/g,'').length >= 8 },
-    { id: 'data',     msg: 'Seleziona una data.',              test: v => !!v },
-    { id: 'ora',      msg: 'Scegli un orario.',                test: v => !!v },
+    { id: 'data', msg: 'Seleziona una data.', test: v => !!v },
+    { id: 'ora', msg: 'Scegli un orario.', test: v => !!v },
   ];
   rules.forEach(r => {
     const el = document.getElementById(r.id);
@@ -116,17 +116,17 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
   const intolleranze = [...document.querySelectorAll('input[name="intolleranze"]:checked')].map(c => c.value);
 
   const booking = {
-    nome:         document.getElementById('nome').value.trim(),
-    email:        document.getElementById('email').value.trim().toLowerCase(),
-    telefono:     document.getElementById('telefono').value.trim(),
-    data:         document.getElementById('data').value,
-    ora:          document.getElementById('ora').value,
-    persone:      parseInt(document.getElementById('persone').value),
-    bambini:      parseInt(document.getElementById('bambini').value),
+    nome: document.getElementById('nome').value.trim(),
+    email: document.getElementById('email').value.trim().toLowerCase(),
+    telefono: document.getElementById('telefono').value.trim(),
+    data: document.getElementById('data').value,
+    ora: document.getElementById('ora').value,
+    persone: parseInt(document.getElementById('persone').value),
+    bambini: parseInt(document.getElementById('bambini').value),
     intolleranze: intolleranze,
-    note:         document.getElementById('note').value.trim(),
-    status:       'in_attesa',
-    created_at:   new Date().toISOString(),
+    note: document.getElementById('note').value.trim(),
+    status: 'in_attesa',
+    created_at: new Date().toISOString(),
   };
 
   try {
@@ -135,17 +135,30 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
 
     // Notifica email — non blocca il flusso se fallisce
     try {
-      // Chiama la Edge Function per email
-const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/notifica-prenotazione`, {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
-  },
-  body: JSON.stringify({ booking, ristorante: CONFIG.NOME_RISTORANTE }),
-});
-const resData = await res.json();
-console.log('Edge Function risposta:', res.status, resData);
+      // ── Email al cliente ──
+      const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/notifica-prenotazione`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({ booking, ristorante: CONFIG.NOME_RISTORANTE }),
+      });
+      const resData = await res.json();
+      console.log('notifica-prenotazione risposta:', res.status, resData);
+
+      // ── Email al ristorante (NUOVA) ──
+      const res2 = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/avvisa-ristorante`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({ booking, ristorante: CONFIG.NOME_RISTORANTE }),
+      });
+      const resData2 = await res2.json();
+      console.log('avvisa-ristorante risposta:', res2.status, resData2);
+
     } catch (notifErr) {
       console.log('Notifica non disponibile:', notifErr);
     }
@@ -153,10 +166,10 @@ console.log('Edge Function risposta:', res.status, resData);
     document.getElementById('booking-form').style.display = 'none';
     const recap = document.getElementById('success-recap');
     recap.innerHTML = `
-📅 Data: ${formatDate(booking.data)} alle ${booking.ora}
-👥 Coperti: ${booking.persone} adult${booking.persone === 1 ? 'o' : 'i'}${booking.bambini ? ` + ${booking.bambini} bambin${booking.bambini === 1 ? 'o' : 'i'}` : ''}
-${booking.intolleranze.length ? `⚠️ Intolleranze: ${booking.intolleranze.join(', ')}` : ''}
-📧 Conferma a: ${booking.email}
+      <p>📅 Data: ${formatDate(booking.data)} alle ${booking.ora}</p>
+      <p>👥 Coperti: ${booking.persone} adult${booking.persone === 1 ? 'o' : 'i'}${booking.bambini ? ` + ${booking.bambini} bambin${booking.bambini === 1 ? 'o' : 'i'}` : ''}</p>
+      ${booking.intolleranze.length ? `<p>⚠️ Intolleranze: ${booking.intolleranze.join(', ')}</p>` : ''}
+      <p>📧 Conferma a: ${booking.email}</p>
     `;
     document.getElementById('success-screen').style.display = 'block';
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -179,6 +192,6 @@ function resetForm() {
   document.querySelectorAll('.err-msg').forEach(el => el.textContent = '');
   document.getElementById('booking-form').style.display = 'block';
   document.getElementById('success-screen').style.display = 'none';
-  document.getElementById('ora').innerHTML = '<option value="">Prima scegli una data…</option>';
+  document.getElementById('ora').innerHTML = '<option>Prima scegli una data…</option>';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
