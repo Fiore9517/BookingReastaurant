@@ -202,23 +202,30 @@ function closeModal() {
 // STATUS UPDATE
 // ══════════════════════════════
 async function changeStatus(id, status) {
-  const { error } = await sb.from('prenotazioni').update({ status }).eq('id', id);
+  const { error } = await sb
+    .from('prenotazioni')
+    .update({ status })
+    .eq('id', id);
   if (error) { alert('Errore nel salvataggio.'); return; }
 
-  try {
-    const booking = allBookings.find(b => b.id === id);
-    if (booking) {
-      await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/notifica-status`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({ booking: { ...booking, status }, ristorante: CONFIG.NOME_RISTORANTE }),
-      });
-    }
-  } catch(e) { console.log('Notifica non disponibile'); }
+  // Notifica via Edge Function — usa status NUOVO, non quello del booking locale
+  const booking = allBookings.find(b => b.id === id);
+  if (booking) {
+    await fetch(CONFIG.SUPABASE_URL + '/functions/v1/notifica-status', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+      },
+      body: JSON.stringify({
+        booking,
+        ristorante: CONFIG.NOME_RISTORANTE,
+        status: status   // <-- passa il nuovo status esplicitamente
+      }),
+    });
+  }
 
+  // Aggiorna locale
   const bk = allBookings.find(b => b.id === id);
   if (bk) bk.status = status;
   updateBadges();
