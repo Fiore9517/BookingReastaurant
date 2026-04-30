@@ -1,107 +1,261 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pannello Prenotazioni</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pannello Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300..700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: #f5f0ea; color: #2C1A0E; min-height: 100dvh; }
+
+    /* ── LOGIN ── */
+    #login-screen {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100dvh; padding: 24px;
+    }
+    .login-card {
+      background: #fff; border-radius: 20px; padding: 40px 36px;
+      width: 100%; max-width: 380px;
+      box-shadow: 0 8px 32px rgba(44,26,14,.10);
+    }
+    .login-card h1 { font-family: 'DM Serif Display', serif; font-size: 26px; margin-bottom: 6px; }
+    .login-card p  { color: #7A6355; font-size: 14px; margin-bottom: 28px; }
+    .login-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .login-field label { font-size: 13px; font-weight: 600; color: #555; }
+    .login-field input {
+      padding: 11px 14px; border: 1px solid #e8e2db; border-radius: 10px;
+      font-size: 15px; font-family: inherit; background: #faf8f5;
+      transition: border-color .18s;
+    }
+    .login-field input:focus { outline: none; border-color: #7C3A1E; }
+    .login-err { color: #a13544; font-size: 13px; min-height: 18px; margin-bottom: 8px; }
+    .login-btn {
+      width: 100%; padding: 13px; background: #7C3A1E; color: #fff;
+      border: none; border-radius: 10px; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: background .18s;
+    }
+    .login-btn:hover { background: #5e2a14; }
+
+    /* ── DASHBOARD ── */
+    #dashboard { display: none; min-height: 100dvh; }
+
+    .top-bar {
+      background: #2C1A0E; color: #f5f0ea;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 20px; height: 52px; position: sticky; top: 0; z-index: 100;
+    }
+    .top-bar .logo { font-family: 'DM Serif Display', serif; font-size: 17px; }
+    .top-ristorante { font-size: 13px; color: #c9a98a; flex: 1; padding-left: 8px; }
+    .top-user { font-size: 12px; color: #a08070; }
+    .top-logout {
+      padding: 5px 12px; border: 1px solid #6b4030; border-radius: 6px;
+      background: transparent; color: #e8d5c4; font-size: 12px; cursor: pointer;
+      transition: background .18s;
+    }
+    .top-logout:hover { background: #3d2010; }
+
+    /* ── STATS ── */
+    .stats-row {
+      display: flex; gap: 12px; padding: 16px 20px 0;
+      overflow-x: auto;
+    }
+    .stat-card {
+      background: #fff; border-radius: 12px; padding: 14px 20px;
+      min-width: 130px; flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(44,26,14,.06);
+    }
+    .stat-label { font-size: 11px; color: #7A6355; text-transform: uppercase; letter-spacing: .04em; }
+    .stat-val { font-size: 28px; font-weight: 700; color: #2C1A0E; line-height: 1.2; margin-top: 4px; }
+
+    /* ── NAV ── */
+    .nav-bar {
+      display: flex; gap: 6px; padding: 14px 20px 0;
+      overflow-x: auto; flex-wrap: wrap;
+    }
+    .nav-item {
+      padding: 7px 14px; border-radius: 20px; border: 1px solid #e0d8d0;
+      background: #fff; font-size: 13px; cursor: pointer; white-space: nowrap;
+      transition: all .18s; color: #5a4030;
+    }
+    .nav-item:hover { border-color: #7C3A1E; color: #7C3A1E; }
+    .nav-item.active { background: #7C3A1E; color: #fff; border-color: #7C3A1E; }
+    .badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #a13544; color: #fff; border-radius: 10px;
+      font-size: 10px; font-weight: 700; min-width: 18px; height: 18px;
+      padding: 0 5px; margin-left: 5px; vertical-align: middle;
+    }
+
+    /* ── SEARCH ── */
+    #search-bar { padding: 12px 20px 0; }
+    #search-input {
+      width: 100%; max-width: 400px; padding: 9px 14px;
+      border: 1px solid #e0d8d0; border-radius: 10px; font-size: 14px;
+      background: #fff; font-family: inherit;
+    }
+    #search-input:focus { outline: none; border-color: #7C3A1E; }
+
+    /* ── CONTENT ── */
+    .content { padding: 16px 20px 40px; }
+    .view-title { font-size: 18px; font-weight: 700; margin-bottom: 14px; color: #2C1A0E; }
+
+    /* ── CARDS ── */
+    #bookings-grid { display: flex; flex-direction: column; gap: 10px; }
+
+    .bk-card {
+      background: #fff; border-radius: 14px; padding: 16px;
+      border-left: 4px solid #e0d8d0; cursor: pointer;
+      box-shadow: 0 2px 8px rgba(44,26,14,.05);
+      transition: box-shadow .18s, transform .18s;
+    }
+    .bk-card:hover { box-shadow: 0 6px 20px rgba(44,26,14,.10); transform: translateY(-1px); }
+    .bk-card.attesa     { border-left-color: #d19900; }
+    .bk-card.confermata { border-left-color: #437a22; }
+    .bk-card.rifiutata  { border-left-color: #a13544; opacity: .7; }
+
+    .bk-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+    .bk-name   { font-weight: 700; font-size: 15px; }
+    .bk-meta   { display: flex; gap: 14px; font-size: 13px; color: #7A6355; flex-wrap: wrap; }
+    .bk-intol  { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .intol-tag {
+      background: #fdf3e7; border: 1px solid #f0d8b0;
+      border-radius: 6px; padding: 2px 8px; font-size: 11px; color: #7C3A1E;
+    }
+    .bk-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .act-btn {
+      padding: 7px 16px; border-radius: 8px; font-size: 13px;
+      font-weight: 600; cursor: pointer; border: none; transition: background .18s;
+    }
+    .act-ok { background: #d4f0c4; color: #2e5c10; }
+    .act-ok:hover { background: #b8e8a2; }
+    .act-no { background: #fde8e8; color: #7a1c2a; }
+    .act-no:hover { background: #f8cccc; }
+
+    /* ── STATUS PILLS ── */
+    .status-pill { font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600; }
+    .pill-attesa     { background: #fdf8e1; color: #7a6010; border: 1px solid #f0d878; }
+    .pill-confermata { background: #edf8e4; color: #2e5c10; border: 1px solid #a8dca0; }
+    .pill-rifiutata  { background: #fde8e8; color: #7a1c2a; border: 1px solid #f0a0a8; }
+
+    /* ── EMPTY STATE ── */
+    .empty-state { text-align: center; padding: 48px 24px; color: #a09080; font-size: 14px; }
+
+    /* ── MODAL ── */
+    #modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(44,26,14,.45); z-index: 999;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-box {
+      background: #fff; border-radius: 18px; padding: 28px;
+      width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute; top: 16px; right: 16px;
+      background: #f5f0ea; border: none; border-radius: 8px;
+      width: 32px; height: 32px; cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .modal-row {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 10px 0; border-bottom: 1px solid #f0ece6; font-size: 14px; gap: 12px;
+    }
+    .modal-row span:first-child { color: #7A6355; flex-shrink: 0; }
+    .modal-row span:last-child  { text-align: right; font-weight: 500; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+    #modal-content h3 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  </style>
 </head>
 <body>
 
-  <!-- LOGIN -->
-  <div id="login-screen" class="login-screen">
-    <div class="login-box">
-      <div class="login-logo">🍕</div>
+  <!-- ══ LOGIN ══ -->
+  <div id="login-screen">
+    <div class="login-card">
       <h1>Pannello Ristorante</h1>
       <p>Accedi per gestire le prenotazioni</p>
-      <div class="field">
+      <div class="login-field">
         <label>Email</label>
-        <input type="email" id="login-email" placeholder="admin@ristorante.it" autocomplete="email">
+        <input type="email" id="login-email" placeholder="admin@ristorante.it" />
       </div>
-      <div class="field">
+      <div class="login-field">
         <label>Password</label>
-        <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+        <input type="password" id="login-pass" placeholder="••••••••" />
       </div>
-      <button class="btn-login" onclick="doLogin()">Accedi →</button>
       <p class="login-err" id="login-err"></p>
+      <button class="login-btn" onclick="doLogin()">Accedi →</button>
     </div>
   </div>
 
-  <!-- DASHBOARD -->
-  <div id="dashboard" style="display:none">
+  <!-- ══ DASHBOARD ══ -->
+  <div id="dashboard">
 
-    <header class="top-bar">
-      <div class="top-bar-left">
-        <span class="top-logo">🍕</span>
-        <span class="top-title" id="top-ristorante">Pannello Prenotazioni</span>
-      </div>
-      <div class="top-bar-right">
-        <span class="top-user" id="top-user"></span>
-        <button class="btn-logout" onclick="doLogout()">Esci</button>
-      </div>
-    </header>
-
-    <div class="dashboard-layout">
-
-      <!-- SIDEBAR -->
-      <aside class="sidebar">
-        <nav>
-          <button class="nav-item active" onclick="setView('oggi',this)">
-            <span class="nav-icon">📅</span> Oggi
-            <span class="nav-badge" id="badge-oggi">0</span>
-          </button>
-          <button class="nav-item" onclick="setView('domani',this)">
-            <span class="nav-icon">📆</span> Domani
-          </button>
-          <button class="nav-item" onclick="setView('tutte',this)">
-            <span class="nav-icon">📋</span> Tutte
-          </button>
-          <button class="nav-item" onclick="setView('attesa',this)">
-            <span class="nav-icon">⏳</span> In attesa
-            <span class="nav-badge" id="badge-attesa">0</span>
-          </button>
-          <button class="nav-item" onclick="setView('confermate',this)">
-            <span class="nav-icon">✓</span> Confermate
-          </button>
-          <button class="nav-item" onclick="setView('rifiutate',this)">
-            <span class="nav-icon">✗</span> Rifiutate
-          </button>
-        </nav>
-        <div class="sidebar-stats" id="sidebar-stats">
-          <div class="ss-row"><span>Oggi coperti</span><strong id="st-coperti">—</strong></div>
-          <div class="ss-row"><span>Settimana</span><strong id="st-settimana">—</strong></div>
-        </div>
-      </aside>
-
-      <!-- MAIN -->
-      <main class="main-content">
-        <div class="main-header">
-          <h2 id="view-title">Prenotazioni di oggi</h2>
-          <div class="search-bar">
-            <input type="search" id="search-input" placeholder="Cerca per nome o telefono…" oninput="renderBookings()">
-          </div>
-        </div>
-
-        <div class="bookings-grid" id="bookings-grid">
-          <div class="loading">Caricamento…</div>
-        </div>
-      </main>
-
+    <!-- Top bar -->
+    <div class="top-bar">
+      <span class="logo">🍕</span>
+      <span id="top-ristorante" class="top-ristorante"></span>
+      <span id="top-user" class="top-user"></span>
+      <button class="top-logout" onclick="doLogout()">Esci</button>
     </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Coperti oggi</div>
+        <div class="stat-val" id="st-coperti">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Coperti settimana</div>
+        <div class="stat-val" id="st-settimana">—</div>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <div class="nav-bar">
+      <button class="nav-item active" onclick="setView('oggi', this)">
+        Oggi <span class="badge" id="badge-oggi">0</span>
+      </button>
+      <button class="nav-item" onclick="setView('domani', this)">Domani</button>
+      <button class="nav-item" onclick="setView('tutte', this)">Tutte</button>
+      <button class="nav-item" onclick="setView('attesa', this)">
+        In attesa <span class="badge" id="badge-attesa">0</span>
+      </button>
+      <button class="nav-item" onclick="setView('confermate', this)">Confermate</button>
+      <button class="nav-item" onclick="setView('rifiutate', this)">Rifiutate</button>
+      <button class="nav-item" onclick="setView('orari', this)">⏰ Orari</button>
+    </div>
+
+    <!-- Search -->
+    <div id="search-bar">
+      <input type="search" id="search-input" placeholder="🔍 Cerca per nome o telefono…"
+        oninput="renderBookings()" />
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+      <div class="view-title" id="view-title">Prenotazioni di oggi</div>
+      <div id="bookings-grid">
+        <div class="empty-state">Caricamento…</div>
+      </div>
+    </div>
+
   </div>
 
-  <!-- MODAL DETTAGLIO -->
-  <div class="modal-overlay" id="modal-overlay" onclick="closeModal()" style="display:none">
-    <div class="modal" onclick="event.stopPropagation()">
+  <!-- ══ MODAL ══ -->
+  <div id="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal-box">
       <button class="modal-close" onclick="closeModal()">✕</button>
       <div id="modal-content"></div>
     </div>
   </div>
 
-  <script src="../js/config.js"></script>
+  <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="admin.js"></script>
+  <script src="../public/js/config.js"></script>
+  <script src="./admin.js"></script>
+
 </body>
 </html>

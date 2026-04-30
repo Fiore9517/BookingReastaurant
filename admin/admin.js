@@ -13,12 +13,8 @@ async function doLogin() {
   const pass  = document.getElementById('login-pass').value;
   const errEl = document.getElementById('login-err');
   errEl.textContent = '';
-
   const { error } = await sb.auth.signInWithPassword({ email, password: pass });
-  if (error) {
-    errEl.textContent = 'Credenziali non valide. Riprova.';
-    return;
-  }
+  if (error) { errEl.textContent = 'Credenziali non valide. Riprova.'; return; }
   showDashboard(email);
 }
 
@@ -28,7 +24,6 @@ async function doLogout() {
   document.getElementById('login-screen').style.display = 'flex';
 }
 
-// Check session on load
 sb.auth.getSession().then(({ data: { session } }) => {
   if (session) showDashboard(session.user.email);
 });
@@ -51,12 +46,11 @@ async function loadBookings() {
     .select('*')
     .order('data', { ascending: true })
     .order('ora',  { ascending: true });
-
   if (error) { console.error(error); return; }
   allBookings = data || [];
   updateBadges();
   updateStats();
-  renderBookings();
+  if (currentView !== 'orari') renderBookings();
 }
 
 function subscribeRealtime() {
@@ -77,12 +71,13 @@ function tomorrowStr() {
 }
 
 const VIEW_TITLES = {
-  oggi: 'Prenotazioni di oggi',
-  domani: 'Prenotazioni di domani',
-  tutte: 'Tutte le prenotazioni',
-  attesa: 'In attesa di conferma',
+  oggi:       'Prenotazioni di oggi',
+  domani:     'Prenotazioni di domani',
+  tutte:      'Tutte le prenotazioni',
+  attesa:     'In attesa di conferma',
   confermate: 'Prenotazioni confermate',
-  rifiutate: 'Prenotazioni rifiutate',
+  rifiutate:  'Prenotazioni rifiutate',
+  orari:      'Gestione Orari',
 };
 
 function setView(view, btn) {
@@ -90,17 +85,26 @@ function setView(view, btn) {
   document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('view-title').textContent = VIEW_TITLES[view] || '';
-  renderBookings();
+
+  // Nascondi/mostra barra di ricerca
+  const searchBar = document.getElementById('search-bar');
+  if (searchBar) searchBar.style.display = view === 'orari' ? 'none' : '';
+
+  if (view === 'orari') {
+    loadOrariAdmin();
+  } else {
+    renderBookings();
+  }
 }
 
 function filterBookings() {
   const search = (document.getElementById('search-input').value || '').toLowerCase().trim();
   return allBookings.filter(b => {
-    if (currentView === 'oggi')      { if (b.data !== todayStr()) return false; }
-    if (currentView === 'domani')    { if (b.data !== tomorrowStr()) return false; }
-    if (currentView === 'attesa')    { if (b.status !== 'in_attesa') return false; }
-    if (currentView === 'confermate'){ if (b.status !== 'confermata') return false; }
-    if (currentView === 'rifiutate') { if (b.status !== 'rifiutata') return false; }
+    if (currentView === 'oggi')       { if (b.data !== todayStr()) return false; }
+    if (currentView === 'domani')     { if (b.data !== tomorrowStr()) return false; }
+    if (currentView === 'attesa')     { if (b.status !== 'in_attesa') return false; }
+    if (currentView === 'confermate') { if (b.status !== 'confermata') return false; }
+    if (currentView === 'rifiutate')  { if (b.status !== 'rifiutata') return false; }
     if (search) {
       return b.nome.toLowerCase().includes(search) || (b.telefono || '').includes(search);
     }
@@ -109,7 +113,7 @@ function filterBookings() {
 }
 
 // ══════════════════════════════
-// RENDER
+// RENDER PRENOTAZIONI
 // ══════════════════════════════
 function renderBookings() {
   const grid = document.getElementById('bookings-grid');
@@ -139,8 +143,8 @@ function bookingCard(b) {
   const bambini = b.bambini > 0 ? ` + ${b.bambini} 👶` : '';
   const actions = b.status === 'in_attesa' ? `
     <div class="bk-actions">
-      <button class="act-btn act-ok"  onclick="event.stopPropagation(); changeStatus(${b.id},'confermata')">✓ Conferma</button>
-      <button class="act-btn act-no"  onclick="event.stopPropagation(); changeStatus(${b.id},'rifiutata')">✗ Rifiuta</button>
+      <button class="act-btn act-ok" onclick="event.stopPropagation(); changeStatus(${b.id},'confermata')">✓ Conferma</button>
+      <button class="act-btn act-no" onclick="event.stopPropagation(); changeStatus(${b.id},'rifiutata')">✗ Rifiuta</button>
     </div>` : '';
   return `
     <div class="bk-card ${cssClass}" onclick="openModal(${b.id})">
@@ -169,8 +173,8 @@ function openModal(id) {
   const bambini = b.bambini > 0 ? `${b.bambini}` : '0';
   const actions = b.status === 'in_attesa' ? `
     <div class="modal-actions">
-      <button class="act-btn act-ok"  onclick="changeStatus(${b.id},'confermata'); closeModal()">✓ Conferma</button>
-      <button class="act-btn act-no"  onclick="changeStatus(${b.id},'rifiutata'); closeModal()">✗ Rifiuta</button>
+      <button class="act-btn act-ok" onclick="changeStatus(${b.id},'confermata'); closeModal()">✓ Conferma</button>
+      <button class="act-btn act-no" onclick="changeStatus(${b.id},'rifiutata'); closeModal()">✗ Rifiuta</button>
     </div>` : `<p style="margin-top:1rem;font-size:13px;color:#7A6355">Stato: <strong>${b.status}</strong></p>`;
 
   document.getElementById('modal-content').innerHTML = `
@@ -198,32 +202,156 @@ function closeModal() {
 // STATUS UPDATE
 // ══════════════════════════════
 async function changeStatus(id, status) {
-  const { error } = await sb
-    .from('prenotazioni')
-    .update({ status })
-    .eq('id', id);
-
+  const { error } = await sb.from('prenotazioni').update({ status }).eq('id', id);
   if (error) { alert('Errore nel salvataggio.'); return; }
 
-  // Notifica via Edge Function
-  const booking = allBookings.find(b => b.id === id);
-  if (booking) {
-    await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/notifica-status`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
-      },
-      body: JSON.stringify({ booking: { ...booking, status }, ristorante: CONFIG.NOME_RISTORANTE }),
-    });
-  }
+  try {
+    const booking = allBookings.find(b => b.id === id);
+    if (booking) {
+      await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/notifica-status`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({ booking: { ...booking, status }, ristorante: CONFIG.NOME_RISTORANTE }),
+      });
+    }
+  } catch(e) { console.log('Notifica non disponibile'); }
 
-  // Aggiorna locale
   const bk = allBookings.find(b => b.id === id);
   if (bk) bk.status = status;
   updateBadges();
   updateStats();
   renderBookings();
+}
+
+// ══════════════════════════════
+// GESTIONE ORARI
+// ══════════════════════════════
+async function loadOrariAdmin() {
+  const grid = document.getElementById('bookings-grid');
+  grid.innerHTML = '<div class="empty-state">Caricamento orari…</div>';
+
+  const { data: orari, error } = await sb
+    .from('orari')
+    .select('*')
+    .order('ora', { ascending: true });
+
+  if (error) { grid.innerHTML = '<div class="empty-state">Errore nel caricamento.</div>'; return; }
+
+  grid.innerHTML = `
+    <div style="max-width:680px;display:flex;flex-direction:column;gap:16px">
+
+      <!-- Aggiungi nuovo slot -->
+      <div style="background:#fff;border:1px solid #e8e2db;border-radius:14px;padding:20px">
+        <h3 style="margin:0 0 14px;font-size:15px;color:#2C1A0E">➕ Aggiungi orario</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <label style="font-size:12px;color:#7A6355">Orario</label>
+            <input type="time" id="new-ora" style="${inputStyle()}" />
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <label style="font-size:12px;color:#7A6355">Fascia</label>
+            <select id="new-fascia" style="${inputStyle()}">
+              <option value="Pranzo">☀️ Pranzo</option>
+              <option value="Cena" selected>🌙 Cena</option>
+            </select>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <label style="font-size:12px;color:#7A6355">Capienza max</label>
+            <input type="number" id="new-capienza" value="30" min="1" max="999" style="${inputStyle()};width:80px" />
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <label style="font-size:12px;color:#7A6355">Tolleranza</label>
+            <input type="number" id="new-tolleranza" value="10" min="0" max="99" style="${inputStyle()};width:70px" />
+          </div>
+          <button onclick="addOrario()" style="${btnPrimaryStyle()}">Aggiungi</button>
+        </div>
+        <p style="margin:10px 0 0;font-size:11px;color:#aaa">La tolleranza è il numero di prenotazioni extra oltre la capienza prima di bloccare il form.</p>
+      </div>
+
+      <!-- Lista orari esistenti -->
+      <div style="background:#fff;border:1px solid #e8e2db;border-radius:14px;padding:20px">
+        <h3 style="margin:0 0 14px;font-size:15px;color:#2C1A0E">🕐 Orari configurati</h3>
+        <div id="orari-list" style="display:flex;flex-direction:column;gap:10px">
+          ${orari.length ? orari.map(o => orarioRow(o)).join('') : '<p style="color:#aaa;font-size:13px">Nessun orario configurato.</p>'}
+        </div>
+      </div>
+
+    </div>
+  `;
+}
+
+function inputStyle() {
+  return 'padding:8px 12px;border:1px solid #e8e2db;border-radius:8px;font-size:14px;color:#2C1A0E;background:#faf8f5';
+}
+
+function btnPrimaryStyle() {
+  return 'padding:9px 18px;background:#7C3A1E;color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;font-weight:600;white-space:nowrap';
+}
+
+function orarioRow(o) {
+  const fasciaEmoji = o.fascia === 'Pranzo' ? '☀️' : '🌙';
+  const toggleColor = o.attivo ? '#437a22' : '#aaa';
+  const toggleLabel = o.attivo ? '✓ Attivo' : '○ Disattivo';
+  return `
+    <div id="row-${o.id}" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;background:#faf8f5;border-radius:10px;border:1px solid #ede8e2">
+      <strong style="font-size:17px;min-width:52px;color:#2C1A0E">${o.ora}</strong>
+      <span style="font-size:13px;color:#7A6355;min-width:70px">${fasciaEmoji} ${o.fascia}</span>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#555">
+        Capienza:
+        <input type="number" value="${o.capienza_max}" min="1" max="999"
+          onchange="updateOrario(${o.id}, 'capienza_max', this.value)"
+          style="width:60px;${inputStyle()};padding:5px 8px" />
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#555">
+        Tolleranza:
+        <input type="number" value="${o.tolleranza}" min="0" max="99"
+          onchange="updateOrario(${o.id}, 'tolleranza', this.value)"
+          style="width:55px;${inputStyle()};padding:5px 8px" />
+      </label>
+      <button onclick="toggleOrario(${o.id}, ${o.attivo})"
+        style="padding:6px 14px;border-radius:20px;border:1px solid ${toggleColor};color:${toggleColor};background:transparent;cursor:pointer;font-size:12px;font-weight:600">
+        ${toggleLabel}
+      </button>
+      <button onclick="deleteOrario(${o.id})"
+        style="padding:6px 12px;border-radius:8px;border:1px solid #e8c9c9;color:#a13544;background:transparent;cursor:pointer;font-size:12px">
+        🗑 Elimina
+      </button>
+    </div>`;
+}
+
+async function addOrario() {
+  const ora = document.getElementById('new-ora').value;
+  const fascia = document.getElementById('new-fascia').value;
+  const capienza_max = parseInt(document.getElementById('new-capienza').value);
+  const tolleranza = parseInt(document.getElementById('new-tolleranza').value);
+
+  if (!ora) { alert('Inserisci un orario.'); return; }
+
+  const { error } = await sb.from('orari').insert([{ ora, fascia, capienza_max, tolleranza, attivo: true }]);
+  if (error) { alert('Errore nel salvataggio: ' + error.message); return; }
+  loadOrariAdmin();
+}
+
+async function updateOrario(id, campo, valore) {
+  const val = campo === 'attivo' ? valore : parseInt(valore);
+  const { error } = await sb.from('orari').update({ [campo]: val }).eq('id', id);
+  if (error) alert('Errore nel salvataggio.');
+}
+
+async function toggleOrario(id, attuale) {
+  const { error } = await sb.from('orari').update({ attivo: !attuale }).eq('id', id);
+  if (error) { alert('Errore.'); return; }
+  loadOrariAdmin();
+}
+
+async function deleteOrario(id) {
+  if (!confirm('Eliminare questo orario?')) return;
+  const { error } = await sb.from('orari').delete().eq('id', id);
+  if (error) { alert('Errore nella cancellazione.'); return; }
+  loadOrariAdmin();
 }
 
 // ══════════════════════════════
