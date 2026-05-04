@@ -1,350 +1,260 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Pannello Ristorante</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js"></script>
-<script src="js/admin.js"></script>
-<style>
-:root {
-  --bg: #f7f6f2; --surface: #fff; --border: #e5e2db;
-  --text: #1a1a1a; --muted: #6b6b6b;
-  --green: #01696f; --green-light: #e6f4f1;
-  --red: #c0392b; --red-light: #fdf0ee;
-  --amber: #d97706; --amber-light: #fffbeb;
-  --radius: 10px; --shadow: 0 2px 8px rgba(0,0,0,.08);
-}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5}
-a{color:inherit;text-decoration:none}
-button{cursor:pointer;font:inherit}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pannello Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300..700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: #f5f0ea; color: #2C1A0E; min-height: 100dvh; }
 
-/* AUTH */
-#auth-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
-.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:40px;width:100%;max-width:380px;box-shadow:var(--shadow)}
-.auth-card h1{font-size:1.4rem;margin-bottom:24px;text-align:center}
-.field{margin-bottom:16px}
-.field label{display:block;font-size:.85rem;font-weight:500;margin-bottom:6px;color:var(--muted)}
-.field input{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font:inherit;outline:none;transition:.15s}
-.field input:focus{border-color:var(--green)}
-.btn-primary{width:100%;padding:11px;background:var(--green);color:#fff;border:none;border-radius:8px;font-weight:600;font-size:1rem;transition:.15s}
-.btn-primary:hover{background:#0c4e54}
-.auth-err{color:var(--red);font-size:.85rem;text-align:center;margin-top:12px;min-height:20px}
+    /* ── LOGIN ── */
+    #login-screen {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100dvh; padding: 24px;
+    }
+    .login-card {
+      background: #fff; border-radius: 20px; padding: 40px 36px;
+      width: 100%; max-width: 380px;
+      box-shadow: 0 8px 32px rgba(44,26,14,.10);
+    }
+    .login-card h1 { font-family: 'DM Serif Display', serif; font-size: 26px; margin-bottom: 6px; }
+    .login-card p  { color: #7A6355; font-size: 14px; margin-bottom: 28px; }
+    .login-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .login-field label { font-size: 13px; font-weight: 600; color: #555; }
+    .login-field input {
+      padding: 11px 14px; border: 1px solid #e8e2db; border-radius: 10px;
+      font-size: 15px; font-family: inherit; background: #faf8f5;
+      transition: border-color .18s;
+    }
+    .login-field input:focus { outline: none; border-color: #7C3A1E; }
+    .login-err { color: #a13544; font-size: 13px; min-height: 18px; margin-bottom: 8px; }
+    .login-btn {
+      width: 100%; padding: 13px; background: #7C3A1E; color: #fff;
+      border: none; border-radius: 10px; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: background .18s;
+    }
+    .login-btn:hover { background: #5e2a14; }
 
-/* LAYOUT */
-#app-screen{display:none;min-height:100vh}
-header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
-header h1{font-size:1.1rem;font-weight:700}
-.btn-logout{padding:6px 14px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-size:.85rem;color:var(--muted);transition:.15s}
-.btn-logout:hover{border-color:var(--red);color:var(--red)}
-main{max-width:1100px;margin:0 auto;padding:24px 20px}
+    /* ── DASHBOARD ── */
+    #dashboard { display: none; min-height: 100dvh; }
 
-/* STATS */
-.stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-bottom:28px}
-.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
-.stat-card .label{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
-.stat-card .value{font-size:2rem;font-weight:700;line-height:1}
-.stat-card.pending .value{color:var(--amber)}
-.stat-card.confirmed .value{color:var(--green)}
-.stat-card.refused .value{color:var(--red)}
+    .top-bar {
+      background: #2C1A0E; color: #f5f0ea;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 20px; height: 52px; position: sticky; top: 0; z-index: 100;
+    }
+    .top-bar .logo { font-family: 'DM Serif Display', serif; font-size: 17px; }
+    .top-ristorante { font-size: 13px; color: #c9a98a; flex: 1; padding-left: 8px; }
+    .top-user { font-size: 12px; color: #a08070; }
+    .top-logout {
+      padding: 5px 12px; border: 1px solid #6b4030; border-radius: 6px;
+      background: transparent; color: #e8d5c4; font-size: 12px; cursor: pointer;
+      transition: background .18s;
+    }
+    .top-logout:hover { background: #3d2010; }
 
-/* FILTERS */
-.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;align-items:center}
-.tab{padding:7px 16px;border:1px solid var(--border);border-radius:20px;background:var(--surface);font-size:.85rem;transition:.15s;color:var(--muted)}
-.tab:hover,.tab.active{background:var(--green);color:#fff;border-color:var(--green)}
-.search-box{margin-left:auto;padding:7px 14px;border:1px solid var(--border);border-radius:20px;font:inherit;font-size:.85rem;outline:none;width:200px;transition:.15s}
-.search-box:focus{border-color:var(--green)}
+    /* ── STATS ── */
+    .stats-row {
+      display: flex; gap: 12px; padding: 16px 20px 0;
+      overflow-x: auto;
+    }
+    .stat-card {
+      background: #fff; border-radius: 12px; padding: 14px 20px;
+      min-width: 130px; flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(44,26,14,.06);
+    }
+    .stat-label { font-size: 11px; color: #7A6355; text-transform: uppercase; letter-spacing: .04em; }
+    .stat-val { font-size: 28px; font-weight: 700; color: #2C1A0E; line-height: 1.2; margin-top: 4px; }
 
-/* CARDS */
-#list{display:flex;flex-direction:column;gap:12px}
-.bk-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start;transition:.15s}
-.bk-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.12)}
-.bk-card.status-confermata{border-left:3px solid var(--green)}
-.bk-card.status-rifiutata{border-left:3px solid var(--red);opacity:.7}
-.bk-card.status-cancellata{border-left:3px solid #aaa;opacity:.6}
-.bk-name{font-weight:700;font-size:1.05rem}
-.bk-meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px;font-size:.85rem;color:var(--muted)}
-.bk-meta span{display:flex;align-items:center;gap:4px}
-.bk-note{margin-top:8px;font-size:.85rem;background:#f9f8f5;border-radius:6px;padding:8px 10px;color:var(--text)}
-.bk-intoll{margin-top:6px;font-size:.8rem;color:var(--amber);font-weight:500}
-.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.badge-attesa{background:var(--amber-light);color:var(--amber)}
-.badge-confermata{background:var(--green-light);color:var(--green)}
-.badge-rifiutata{background:var(--red-light);color:var(--red)}
-.badge-cancellata{background:#f0f0f0;color:#888}
-.actions{display:flex;gap:8px;flex-direction:column;align-items:flex-end;min-width:120px}
-.btn-conferma,.btn-rifiuta,.btn-cancella{padding:7px 14px;border:none;border-radius:7px;font-size:.82rem;font-weight:600;transition:.15s;white-space:nowrap}
-.btn-conferma{background:var(--green-light);color:var(--green)}
-.btn-conferma:hover{background:var(--green);color:#fff}
-.btn-rifiuta{background:var(--red-light);color:var(--red)}
-.btn-rifiuta:hover{background:var(--red);color:#fff}
-.btn-cancella{background:#f0f0f0;color:#888}
-.btn-cancella:hover{background:#ddd;color:#444}
-.empty-msg{text-align:center;padding:60px 20px;color:var(--muted);font-size:1rem}
+    /* ── NAV ── */
+    .nav-bar {
+      display: flex; gap: 6px; padding: 14px 20px 0;
+      overflow-x: auto; flex-wrap: wrap;
+    }
+    .nav-item {
+      padding: 7px 14px; border-radius: 20px; border: 1px solid #e0d8d0;
+      background: #fff; font-size: 13px; cursor: pointer; white-space: nowrap;
+      transition: all .18s; color: #5a4030;
+    }
+    .nav-item:hover { border-color: #7C3A1E; color: #7C3A1E; }
+    .nav-item.active { background: #7C3A1E; color: #fff; border-color: #7C3A1E; }
+    .badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #a13544; color: #fff; border-radius: 10px;
+      font-size: 10px; font-weight: 700; min-width: 18px; height: 18px;
+      padding: 0 5px; margin-left: 5px; vertical-align: middle;
+    }
 
-/* ORARI SECTION */
-#orari-section{margin-top:40px}
-#orari-section h2{font-size:1rem;font-weight:700;margin-bottom:16px}
-.orari-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
-.orario-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;align-items:center;justify-content:space-between}
-.orario-info .ora{font-weight:700}
-.orario-info .fascia{font-size:.8rem;color:var(--muted)}
-.toggle-btn{padding:5px 12px;border:1px solid var(--border);border-radius:6px;font-size:.8rem;font-weight:600;background:var(--surface);transition:.15s}
-.toggle-btn.on{background:var(--green-light);color:var(--green);border-color:var(--green)}
-.toggle-btn.off{background:var(--red-light);color:var(--red);border-color:var(--red)}
+    /* ── SEARCH ── */
+    #search-bar { padding: 12px 20px 0; }
+    #search-input {
+      width: 100%; max-width: 400px; padding: 9px 14px;
+      border: 1px solid #e0d8d0; border-radius: 10px; font-size: 14px;
+      background: #fff; font-family: inherit;
+    }
+    #search-input:focus { outline: none; border-color: #7C3A1E; }
 
-@media(max-width:640px){
-  .bk-card{grid-template-columns:1fr}
-  .actions{flex-direction:row;align-items:flex-start;min-width:0}
-  .stats-row{grid-template-columns:repeat(2,1fr)}
-}
-</style>
+    /* ── CONTENT ── */
+    .content { padding: 16px 20px 40px; }
+    .view-title { font-size: 18px; font-weight: 700; margin-bottom: 14px; color: #2C1A0E; }
+
+    /* ── CARDS ── */
+    #bookings-grid { display: flex; flex-direction: column; gap: 10px; }
+
+    .bk-card {
+      background: #fff; border-radius: 14px; padding: 16px;
+      border-left: 4px solid #e0d8d0; cursor: pointer;
+      box-shadow: 0 2px 8px rgba(44,26,14,.05);
+      transition: box-shadow .18s, transform .18s;
+    }
+    .bk-card:hover { box-shadow: 0 6px 20px rgba(44,26,14,.10); transform: translateY(-1px); }
+    .bk-card.attesa     { border-left-color: #d19900; }
+    .bk-card.confermata { border-left-color: #437a22; }
+    .bk-card.rifiutata  { border-left-color: #a13544; opacity: .7; }
+
+    .bk-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+    .bk-name   { font-weight: 700; font-size: 15px; }
+    .bk-meta   { display: flex; gap: 14px; font-size: 13px; color: #7A6355; flex-wrap: wrap; }
+    .bk-intol  { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .intol-tag {
+      background: #fdf3e7; border: 1px solid #f0d8b0;
+      border-radius: 6px; padding: 2px 8px; font-size: 11px; color: #7C3A1E;
+    }
+    .bk-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .act-btn {
+      padding: 7px 16px; border-radius: 8px; font-size: 13px;
+      font-weight: 600; cursor: pointer; border: none; transition: background .18s;
+    }
+    .act-ok { background: #d4f0c4; color: #2e5c10; }
+    .act-ok:hover { background: #b8e8a2; }
+    .act-no { background: #fde8e8; color: #7a1c2a; }
+    .act-no:hover { background: #f8cccc; }
+
+    /* ── STATUS PILLS ── */
+    .status-pill { font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600; }
+    .pill-attesa     { background: #fdf8e1; color: #7a6010; border: 1px solid #f0d878; }
+    .pill-confermata { background: #edf8e4; color: #2e5c10; border: 1px solid #a8dca0; }
+    .pill-rifiutata  { background: #fde8e8; color: #7a1c2a; border: 1px solid #f0a0a8; }
+
+    /* ── EMPTY STATE ── */
+    .empty-state { text-align: center; padding: 48px 24px; color: #a09080; font-size: 14px; }
+
+    /* ── MODAL ── */
+    #modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(44,26,14,.45); z-index: 999;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-box {
+      background: #fff; border-radius: 18px; padding: 28px;
+      width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute; top: 16px; right: 16px;
+      background: #f5f0ea; border: none; border-radius: 8px;
+      width: 32px; height: 32px; cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .modal-row {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 10px 0; border-bottom: 1px solid #f0ece6; font-size: 14px; gap: 12px;
+    }
+    .modal-row span:first-child { color: #7A6355; flex-shrink: 0; }
+    .modal-row span:last-child  { text-align: right; font-weight: 500; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+    #modal-content h3 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  </style>
 </head>
 <body>
 
-<!-- AUTH -->
-<div id="auth-screen">
-  <div class="auth-card">
-    <h1>🍕 Pannello Ristorante</h1>
-    <div class="field"><label>Email</label><input type="email" id="auth-email" placeholder="admin@esempio.it"/></div>
-    <div class="field"><label>Password</label><input type="password" id="auth-password" placeholder="••••••••"/></div>
-   <button onclick="doLogin()">Accedi</button>
-    <p class="auth-err" id="auth-err"></p>
+  <!-- ══ LOGIN ══ -->
+  <div id="login-screen">
+    <div class="login-card">
+      <h1>Pannello Ristorante</h1>
+      <p>Accedi per gestire le prenotazioni</p>
+      <div class="login-field">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="admin@ristorante.it" />
+      </div>
+      <div class="login-field">
+        <label>Password</label>
+        <input type="password" id="login-pass" placeholder="••••••••" />
+      </div>
+      <p class="login-err" id="login-err"></p>
+      <button class="login-btn" onclick="doLogin()">Accedi →</button>
+    </div>
   </div>
-</div>
 
-<!-- APP -->
-<div id="app-screen">
-  <header>
-    <h1>🍕 Pannello Ristorante</h1>
-    <button onclick="doLogout()">Esci</button>
-  </header>
-  <main>
+  <!-- ══ DASHBOARD ══ -->
+  <div id="dashboard">
+
+    <!-- Top bar -->
+    <div class="top-bar">
+      <span class="logo">🍕</span>
+      <span id="top-ristorante" class="top-ristorante"></span>
+      <span id="top-user" class="top-user"></span>
+      <button class="top-logout" onclick="doLogout()">Esci</button>
+    </div>
+
     <!-- Stats -->
     <div class="stats-row">
       <div class="stat-card">
-        <div class="label">Coperti oggi</div>
-        <div class="value" id="stat-coperti-oggi">—</div>
+        <div class="stat-label">Coperti oggi</div>
+        <div class="stat-val" id="st-coperti">—</div>
       </div>
       <div class="stat-card">
-        <div class="label">Coperti settimana</div>
-        <div class="value" id="stat-coperti-week">—</div>
-      </div>
-      <div class="stat-card pending">
-        <div class="label">In attesa</div>
-        <div class="value" id="stat-attesa">0</div>
-      </div>
-      <div class="stat-card confirmed">
-        <div class="label">Confermate</div>
-        <div class="value" id="stat-confermate">0</div>
-      </div>
-      <div class="stat-card refused">
-        <div class="label">Rifiutate</div>
-        <div class="value" id="stat-rifiutate">0</div>
+        <div class="stat-label">Coperti settimana</div>
+        <div class="stat-val" id="st-settimana">—</div>
       </div>
     </div>
 
-    <!-- Filters -->
-    <div class="filters">
-      <button class="tab active" onclick="setFilter('oggi',this)">Oggi</button>
-      <button class="tab" onclick="setFilter('domani',this)">Domani</button>
-      <button class="tab" onclick="setFilter('tutte',this)">Tutte</button>
-      <button class="tab" onclick="setFilter('attesa',this)">In attesa</button>
-      <button class="tab" onclick="setFilter('confermate',this)">Confermate</button>
-      <button class="tab" onclick="setFilter('rifiutate',this)">Rifiutate</button>
-      <button class="tab" onclick="setFilter('cancellate',this)">Cancellate</button>
-      <input class="search-box" type="search" id="search" placeholder="Cerca nome…" oninput="renderList()"/>
-    </div>
-
-    <!-- List -->
-    <div id="list"><p class="empty-msg">Caricamento…</p></div>
-
-    <!-- Orari -->
-    <div id="orari-section">
-      <h2>⏰ Gestione Orari</h2>
-      <div class="orari-grid" id="orari-grid">Caricamento…</div>
-    </div>
-  </main>
-</div>
-
-<script>
-const { createClient } = supabase;
-const sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
-
-let allBookings = [];
-let currentFilter = 'oggi';
-
-// ── AUTH ──
-async function login() {
-  const email = document.getElementById('auth-email').value.trim();
-  const pw = document.getElementById('auth-password').value;
-  const { error } = await sb.auth.signInWithPassword({ email, password: pw });
-  if (error) { document.getElementById('auth-err').textContent = 'Credenziali non valide.'; return; }
-  showApp();
-}
-
-async function logout() {
-  await sb.auth.signOut();
-  document.getElementById('app-screen').style.display = 'none';
-  document.getElementById('auth-screen').style.display = 'flex';
-}
-
-sb.auth.onAuthStateChange((event, session) => {
-  if (session) showApp(); 
-});
-
-async function showApp() {
-  document.getElementById('auth-screen').style.display = 'none';
-  document.getElementById('app-screen').style.display = 'block';
-  await loadAll();
-}
-
-// ── LOAD ──
-async function loadAll() {
-  await Promise.all([loadBookings(), loadOrari()]);
-}
-
-async function loadBookings() {
-  const { data, error } = await sb
-    .from('prenotazioni')
-    .select('*')
-    .order('data', { ascending: true })
-    .order('ora', { ascending: true });
-  if (error) { console.error(error); return; }
-  allBookings = data || [];
-  updateStats();
-  renderList();
-}
-
-// ── STATS ──
-function updateStats() {
-  const oggi = new Date().toISOString().split('T')[0];
-  const fine = new Date(Date.now() + 7*86400000).toISOString().split('T')[0];
-  const active = b => b.status !== 'rifiutata' && b.status !== 'cancellata';
-  const copertiOggi = allBookings.filter(b => b.data === oggi && active(b))
-    .reduce((s, b) => s + (b.persone||0) + (b.bambini||0), 0);
-  const copertiWeek = allBookings.filter(b => b.data >= oggi && b.data <= fine && active(b))
-    .reduce((s, b) => s + (b.persone||0) + (b.bambini||0), 0);
-  document.getElementById('stat-coperti-oggi').textContent = copertiOggi;
-  document.getElementById('stat-coperti-week').textContent = copertiWeek;
-  document.getElementById('stat-attesa').textContent = allBookings.filter(b => b.status === 'in_attesa').length;
-  document.getElementById('stat-confermate').textContent = allBookings.filter(b => b.status === 'confermata').length;
-  document.getElementById('stat-rifiutate').textContent = allBookings.filter(b => b.status === 'rifiutata').length;
-}
-
-// ── FILTER & RENDER ──
-function setFilter(f, btn) {
-  currentFilter = f;
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  btn.classList.add('active');
-  renderList();
-}
-
-function renderList() {
-  const oggi = new Date().toISOString().split('T')[0];
-  const domani = new Date(Date.now() + 86400000).toISOString().split('T')[0];
-  const q = document.getElementById('search').value.toLowerCase();
-  let items = allBookings.filter(b => {
-    if (q && !b.nome?.toLowerCase().includes(q) && !b.email?.toLowerCase().includes(q)) return false;
-    if (currentFilter === 'oggi') return b.data === oggi;
-    if (currentFilter === 'domani') return b.data === domani;
-    if (currentFilter === 'attesa') return b.status === 'in_attesa';
-    if (currentFilter === 'confermate') return b.status === 'confermata';
-    if (currentFilter === 'rifiutate') return b.status === 'rifiutata';
-    if (currentFilter === 'cancellate') return b.status === 'cancellata';
-    return true;
-  });
-  const list = document.getElementById('list');
-  if (!items.length) { list.innerHTML = '<p class="empty-msg">Nessuna prenotazione trovata.</p>'; return; }
-  list.innerHTML = items.map(b => renderCard(b)).join('');
-}
-
-function badgeHtml(status) {
-  const map = {
-    in_attesa: ['badge-attesa','In attesa'],
-    confermata: ['badge-confermata','Confermata'],
-    rifiutata: ['badge-rifiutata','Rifiutata'],
-    cancellata: ['badge-cancellata','Cancellata'],
-  };
-  const [cls, label] = map[status] || ['badge-attesa', status];
-  return `<span class="badge ${cls}">${label}</span>`;
-}
-
-function renderCard(b) {
-  const intoll = Array.isArray(b.intolleranze) ? b.intolleranze.filter(Boolean) : [];
-  const isCancellata = b.status === 'cancellata';
-  return `
-    <div class="bk-card status-${b.status}" id="card-${b.id}">
-      <div>
-        <div class="bk-name">${esc(b.nome)} ${badgeHtml(b.status)}</div>
-        <div class="bk-meta">
-          <span>📅 ${formatDate(b.data)}</span>
-          <span>🕐 ${b.ora}</span>
-          <span>👥 ${b.persone} adult${b.persone===1?'o':'i'}${b.bambini ? ` + ${b.bambini} bambin${b.bambini===1?'o':'i'}` : ''}</span>
-          <span>📞 ${esc(b.telefono||'')}</span>
-          <span>✉️ ${esc(b.email||'')}</span>
-        </div>
-        ${intoll.length ? `<div class="bk-intoll">⚠️ Intolleranze: ${intoll.join(', ')}</div>` : ''}
-        ${b.note ? `<div class="bk-note">💬 ${esc(b.note)}</div>` : ''}
-        ${isCancellata ? `<div style="margin-top:6px;font-size:.8rem;color:#999;">Cancellata dal cliente</div>` : ''}
-      </div>
-      <div class="actions">
-        ${b.status !== 'confermata' && !isCancellata ? `<button class="btn-conferma" onclick="updateStatus('${b.id}','confermata')">✓ Conferma</button>` : ''}
-        ${b.status !== 'rifiutata' && !isCancellata ? `<button class="btn-rifiuta" onclick="updateStatus('${b.id}','rifiutata')">✗ Rifiuta</button>` : ''}
-        ${!isCancellata ? `<button class="btn-cancella" onclick="updateStatus('${b.id}','cancellata')" title="Cancella dal pannello">🗑 Cancella</button>` : ''}
-      </div>
-    </div>
-  `;
-}
-
-async function updateStatus(id, status) {
-  const { error } = await sb.from('prenotazioni').update({ status }).eq('id', id);
-  if (error) { alert('Errore aggiornamento: ' + error.message); return; }
-  const idx = allBookings.findIndex(b => b.id == id);
-  if (idx > -1) allBookings[idx].status = status;
-  updateStats();
-  renderList();
-}
-
-// ── ORARI ──
-async function loadOrari() {
-  const { data, error } = await sb.from('orari').select('*').order('ora');
-  if (error || !data) { document.getElementById('orari-grid').textContent = 'Errore caricamento orari.'; return; }
-  document.getElementById('orari-grid').innerHTML = data.map(o => `
-    <div class="orario-card">
-      <div class="orario-info">
-        <div class="ora">${o.ora}</div>
-        <div class="fascia">${o.fascia} — max ${o.capienza_max} coperti</div>
-      </div>
-      <button class="toggle-btn ${o.attivo ? 'on' : 'off'}" onclick="toggleOrario('${o.id}',${o.attivo})">
-        ${o.attivo ? 'Attivo' : 'Disattivo'}
+    <!-- Nav -->
+    <div class="nav-bar">
+      <button class="nav-item active" onclick="setView('oggi', this)">
+        Oggi <span class="badge" id="badge-oggi">0</span>
       </button>
+      <button class="nav-item" onclick="setView('domani', this)">Domani</button>
+      <button class="nav-item" onclick="setView('tutte', this)">Tutte</button>
+      <button class="nav-item" onclick="setView('attesa', this)">
+        In attesa <span class="badge" id="badge-attesa">0</span>
+      </button>
+      <button class="nav-item" onclick="setView('confermate', this)">Confermate</button>
+      <button class="nav-item" onclick="setView('rifiutate', this)">Rifiutate</button>
+      <button class="nav-item" onclick="setView('orari', this)">⏰ Orari</button>
     </div>
-  `).join('');
-}
 
-async function toggleOrario(id, attivo) {
-  const { error } = await sb.from('orari').update({ attivo: !attivo }).eq('id', id);
-  if (error) { alert('Errore: ' + error.message); return; }
-  await loadOrari();
-}
+    <!-- Search -->
+    <div id="search-bar">
+      <input type="search" id="search-input" placeholder="🔍 Cerca per nome o telefono…"
+        oninput="renderBookings()" />
+    </div>
 
-// ── UTILS ──
-function esc(s) {
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
-function formatDate(d) {
-  if (!d) return '';
-  const [y,m,g] = d.split('-');
-  return `${g}/${m}/${y}`;
-}
+    <!-- Content -->
+    <div class="content">
+      <div class="view-title" id="view-title">Prenotazioni di oggi</div>
+      <div id="bookings-grid">
+        <div class="empty-state">Caricamento…</div>
+      </div>
+    </div>
 
-// Realtime updates
-sb.channel('prenotazioni-changes')
-  .on('postgres_changes', { event: '*', schema: 'public', table: 'prenotazioni' }, () => loadBookings())
-  .subscribe();
-</script>
+  </div>
+
+  <!-- ══ MODAL ══ -->
+  <div id="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/config.js"></script>
+<script src="./js/admin.js"></script>
 </body>
 </html>
